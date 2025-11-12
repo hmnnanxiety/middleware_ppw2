@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Jobs\SendWelcomeEmail;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Auth\Events\Registered;
@@ -41,9 +42,16 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
+        // QUEUE EMAIL WELCOME
+        $data = $request->all();
+        dispatch(new SendMailJob($data));
+        return redirect()->route('kirimemail')->with('success', 'Email berhasil dikirim');
+
         event(new Registered($user));
 
         Auth::login($user);
+
+        dispatch(new SendWelcomeEmail($user));
 
         return redirect(route('dashboard', absolute: false));
     }
